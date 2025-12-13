@@ -14,11 +14,9 @@ interface FoodItem {
   color: string;
 }
 
-// LISTA CORRIGIDA E EXPANDIDA DE ITENS
+// LISTA DE ITENS
 const FOODS: FoodItem[] = [
   // --- CÍRCULOS (Redondos) ---
-  // Pizza emoji 🍕 is usually a slice (triangle), so we avoid calling it whole pizza unless context is clear. 
-  // Let's stick to clearly round things.
   { id: 'cookie', emoji: '🍪', name: 'Biscoito', shape: 'circle', color: 'bg-amber-100' },
   { id: 'donut', emoji: '🍩', name: 'Rosquinha', shape: 'circle', color: 'bg-pink-100' },
   { id: 'orange', emoji: '🍊', name: 'Laranja', shape: 'circle', color: 'bg-orange-100' },
@@ -42,20 +40,20 @@ const FOODS: FoodItem[] = [
   { id: 'ice', emoji: '🧊', name: 'Gelo', shape: 'square', color: 'bg-cyan-50' },
   { id: 'gift', emoji: '🎁', name: 'Presente', shape: 'square', color: 'bg-red-100' },
   { id: 'frame', emoji: '🖼️', name: 'Quadro', shape: 'square', color: 'bg-amber-100' },
-  { id: 'box', emoji: '📦', name: 'Caixa', shape: 'square', color: 'bg-amber-200' }, // Cubo
+  { id: 'box', emoji: '📦', name: 'Caixa', shape: 'square', color: 'bg-amber-200' },
   { id: 'dice', emoji: '🎲', name: 'Dado', shape: 'square', color: 'bg-white' },
   { id: 'window', emoji: '🪟', name: 'Janela', shape: 'square', color: 'bg-blue-50' },
   { id: 'notebook', emoji: '📓', name: 'Caderno', shape: 'square', color: 'bg-gray-100' },
-  { id: 'tile', emoji: '🧱', name: 'Tijolo', shape: 'square', color: 'bg-red-200' }, // Tijolo quadrado
+  { id: 'tile', emoji: '🧱', name: 'Tijolo', shape: 'square', color: 'bg-red-200' },
   
   // --- TRIÂNGULOS (Três pontas) ---
   { id: 'pizza_slice', emoji: '🍕', name: 'Fatia Pizza', shape: 'triangle', color: 'bg-yellow-100' },
   { id: 'watermelon', emoji: '🍉', name: 'Melancia', shape: 'triangle', color: 'bg-red-100' },
-  { id: 'sandwich', emoji: '🥪', name: 'Sanduíche', shape: 'triangle', color: 'bg-green-100' }, // Corte diagonal
-  { id: 'icecream_cone', emoji: '🍦', name: 'Sorvete', shape: 'triangle', color: 'bg-pink-100' }, // Casquinha
+  { id: 'sandwich', emoji: '🥪', name: 'Sanduíche', shape: 'triangle', color: 'bg-green-100' },
+  { id: 'icecream_cone', emoji: '🍦', name: 'Sorvete', shape: 'triangle', color: 'bg-pink-100' },
   { id: 'cake_slice', emoji: '🍰', name: 'Bolo', shape: 'triangle', color: 'bg-pink-50' },
   { id: 'onigiri', emoji: '🍙', name: 'Bolinho', shape: 'triangle', color: 'bg-white' },
-  { id: 'cheese', emoji: '🧀', name: 'Queijo', shape: 'triangle', color: 'bg-yellow-200' }, // Cunha
+  { id: 'cheese', emoji: '🧀', name: 'Queijo', shape: 'triangle', color: 'bg-yellow-200' },
   { id: 'partyhat', emoji: '🎉', name: 'Chapéu', shape: 'triangle', color: 'bg-purple-100' },
   { id: 'mountain', emoji: '🗻', name: 'Monte', shape: 'triangle', color: 'bg-blue-50' },
   { id: 'warning', emoji: '⚠️', name: 'Placa', shape: 'triangle', color: 'bg-yellow-100' },
@@ -89,6 +87,7 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
   const [score, setScore] = useState(0);
   const [chefState, setChefState] = useState<'idle' | 'happy' | 'eating' | 'wrong'>('idle');
   const [showCelebration, setShowCelebration] = useState(false);
+  const [milestoneCount, setMilestoneCount] = useState(0); // Conta quantas vezes completou 5
   
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -158,63 +157,82 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
   const startRound = () => {
     // Escolhe uma forma alvo aleatória
     const shapes: ShapeType[] = ['circle', 'square', 'triangle', 'rectangle'];
-    const newTarget = shapes[Math.floor(Math.random() * shapes.length)];
+    // Tenta não repetir a mesma forma imediatamente para dar variedade
+    let newTarget = shapes[Math.floor(Math.random() * shapes.length)];
+    
     setTargetShape(newTarget);
 
     // Prepara as opções de comida (mistura corretas e incorretas)
     const correctFoods = FOODS.filter(f => f.shape === newTarget);
     const wrongFoods = FOODS.filter(f => f.shape !== newTarget);
 
-    // Garante que temos opções suficientes
-    // Pega 2 corretas
+    // Pega 2 corretas e 4 erradas para compor a mesa
     const selectedCorrect = correctFoods.sort(() => 0.5 - Math.random()).slice(0, 2);
-    
-    // Pega 4 erradas aleatórias
     const selectedWrong = wrongFoods.sort(() => 0.5 - Math.random()).slice(0, 4);
 
     const roundFoods = [...selectedCorrect, ...selectedWrong].sort(() => 0.5 - Math.random());
     setAvailableFoods(roundFoods);
     setChefState('idle');
 
-    speak(`Estou com fome de coisas com formato ${SHAPES_INFO[newTarget].name}!`);
+    speak(`Procure algo ${SHAPES_INFO[newTarget].name}!`);
   };
 
   const handleFoodClick = (food: FoodItem) => {
-    if (showCelebration) return;
+    if (showCelebration || chefState === 'eating') return;
 
     if (food.shape === targetShape) {
-      // Acerto
+      // Acerto Visual
       setChefState('eating');
       playSoundEffect('correct');
-      speak(`Nham nham! Que delícia de ${food.name}!`);
-      
-      // Remove a comida da mesa
-      setAvailableFoods(prev => prev.filter(f => f.id !== food.id));
       const newScore = score + 1;
       setScore(newScore);
+      // Remove visualmente o item imediatamente
+      setAvailableFoods(prev => prev.filter(f => f.id !== food.id));
 
-      setTimeout(() => {
-        setChefState('happy');
-        
-        // Verifica se completou 5
-        if (newScore > 0 && newScore % 5 === 0) {
-            playSoundEffect('celebration');
-            setShowCelebration(true);
-            speak(`Parabéns! Você já alimentou o chef ${newScore} vezes!`);
-        } else {
-            // Se acabaram as comidas certas na mesa, nova rodada
-            const remainingCorrect = availableFoods.filter(f => f.shape === targetShape && f.id !== food.id);
-            if (remainingCorrect.length === 0) {
-                setTimeout(startRound, 1500);
+      // Feedback Verbal com Controle de Evento
+      // Cancela qualquer fala anterior
+      window.speechSynthesis.cancel();
+      
+      const successText = `Isso! O ${food.name} é ${SHAPES_INFO[targetShape].name}!`;
+      const utterance = new SpeechSynthesisUtterance(successText);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 1.0;
+
+      // SÓ AVANÇA DEPOIS QUE TERMINAR DE FALAR
+      utterance.onend = () => {
+        // Pequena pausa natural após a fala antes de mudar o estado
+        setTimeout(() => {
+            setChefState('happy');
+            
+            // Verifica se completou 5 (Celebração maior)
+            if (newScore > 0 && newScore % 5 === 0) {
+                // Incrementa o contador de "ciclos de 5"
+                const newMilestone = milestoneCount + 1;
+                setMilestoneCount(newMilestone);
+                
+                playSoundEffect('celebration');
+                setShowCelebration(true);
+
+                // Se completou 3 ciclos de 5 (15 pontos), oferece a troca
+                if (newMilestone % 3 === 0) {
+                     speak(`Uau! Você brincou bastante! Quer continuar ou escolher outro jogo?`);
+                } else {
+                     speak(`Parabéns! Você é um mestre das formas!`);
+                }
+            } else {
+                // Nova rodada imediata
+                startRound();
             }
-        }
-      }, 1000);
+        }, 500);
+      };
+
+      window.speechSynthesis.speak(utterance);
 
     } else {
       // Erro
       setChefState('wrong');
       playSoundEffect('wrong');
-      speak(`Eca! Isso não é ${SHAPES_INFO[targetShape].label}. Tente outro!`);
+      speak(`Ops! Isso não é ${SHAPES_INFO[targetShape].label}. Tente de novo!`);
       setTimeout(() => setChefState('idle'), 1500);
     }
   };
@@ -223,6 +241,9 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
     setShowCelebration(false);
     startRound();
   };
+
+  // Verifica se é o "Grande Marco" (Múltiplo de 3 ciclos de 5)
+  const isBigMilestone = milestoneCount > 0 && milestoneCount % 3 === 0;
 
   return (
     <div className="min-h-screen bg-amber-50 p-4 pb-20 select-none flex flex-col items-center">
@@ -246,7 +267,7 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
          {/* Balão de Fala */}
          <div className="bg-white p-4 rounded-2xl border-2 border-amber-300 shadow-md mb-2 relative animate-bounce-in max-w-xs text-center">
             <p className="text-lg font-bold text-gray-700">
-               Quero comer algo: <br/>
+               Quero algo: <br/>
                <span className="text-2xl text-amber-600 font-black">{SHAPES_INFO[targetShape].name}</span> {SHAPES_INFO[targetShape].emoji}
             </p>
             <div className="absolute bottom-[-10px] left-1/2 -translate-x-1/2 w-4 h-4 bg-white border-b-2 border-r-2 border-amber-300 rotate-45"></div>
@@ -277,14 +298,6 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
                 >
                     <span className="text-6xl drop-shadow-sm mb-1">{food.emoji}</span>
                     <span className="text-sm font-bold text-gray-600 bg-white/50 px-2 rounded-full">{food.name}</span>
-                    
-                    {/* Visual Hint for Debug/Clarity (Optional, subtle border) */}
-                    {/* <div className="absolute top-1 right-1 opacity-20 text-xs">
-                        {food.shape === 'circle' && '⭕'}
-                        {food.shape === 'square' && '🟥'}
-                        {food.shape === 'triangle' && '🔺'}
-                        {food.shape === 'rectangle' && '▬'}
-                    </div> */}
                 </button>
             ))}
          </div>
@@ -295,20 +308,46 @@ const ShapeKitchen: React.FC<ShapeKitchenProps> = ({ onBack }) => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm">
            <div className="text-center animate-bounce-in bg-white p-8 rounded-3xl border-4 border-amber-400 shadow-2xl relative max-w-sm mx-4">
               <div className="text-8xl mb-4 animate-spin-slow">🏆</div>
-              <h2 className="text-4xl font-black text-amber-600 drop-shadow-sm mb-2">PARABÉNS!</h2>
-              <p className="text-xl text-gray-600 font-bold">Chef feliz com {score} comidas!</p>
+              <h2 className="text-4xl font-black text-amber-600 drop-shadow-sm mb-2">
+                  {isBigMilestone ? "UAU! INCRÍVEL!" : "PARABÉNS!"}
+              </h2>
+              <p className="text-xl text-gray-600 font-bold">
+                  {isBigMilestone 
+                     ? "Você brincou muito bem!" 
+                     : `Chef feliz com ${score} comidas!`
+                  }
+              </p>
               
               <div className="flex justify-center gap-2 mt-6">
                  {['🍕','🍔','🍩','🍪'].map((emoji, i) => (
                     <span key={i} className="text-4xl animate-bounce" style={{animationDelay: `${i*0.1}s`}}>{emoji}</span>
                  ))}
               </div>
-              <button 
-                 onClick={handleContinue}
-                 className="mt-6 bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-xl"
-              >
-                 Continuar Brincando 🚀
-              </button>
+
+              {/* Botões Condicionais */}
+              {isBigMilestone ? (
+                  <div className="flex flex-col gap-3 mt-6 w-full">
+                      <button 
+                         onClick={handleContinue}
+                         className="bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-lg"
+                      >
+                         Continuar na Cozinha 👨‍🍳
+                      </button>
+                      <button 
+                         onClick={onBack}
+                         className="bg-blue-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-blue-600 active:translate-y-1 w-full text-lg"
+                      >
+                         Escolher Outro Jogo 🎮
+                      </button>
+                  </div>
+              ) : (
+                  <button 
+                     onClick={handleContinue}
+                     className="mt-6 bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-xl"
+                  >
+                     Continuar Brincando 🚀
+                  </button>
+              )}
            </div>
         </div>
       )}

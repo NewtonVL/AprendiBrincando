@@ -97,6 +97,7 @@ const HabitatGame: React.FC<HabitatGameProps> = ({ onBack }) => {
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [milestoneCount, setMilestoneCount] = useState(0); // Conta ciclos de 5
   
   const audioContextRef = useRef<AudioContext | null>(null);
 
@@ -177,17 +178,37 @@ const HabitatGame: React.FC<HabitatGameProps> = ({ onBack }) => {
       
       const newScore = score + 1;
       setScore(newScore);
-      speak(`Isso! O ${currentAnimal.name} mora lá!`);
+      
+      // Feedback imediato com controle de evento onend
+      window.speechSynthesis.cancel();
+      const text = `Isso! O ${currentAnimal.name} mora lá!`;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'pt-BR';
+      utterance.rate = 1.0;
 
-      setTimeout(() => {
-        if (newScore > 0 && newScore % 5 === 0) {
-            playSoundEffect('celebration');
-            setShowCelebration(true);
-            speak(`Uau! Você acertou ${newScore} bichinhos!`);
-        } else {
-            nextAnimal();
-        }
-      }, 1500);
+      utterance.onend = () => {
+        setTimeout(() => {
+            if (newScore > 0 && newScore % 5 === 0) {
+                // Incrementa o contador de "ciclos de 5"
+                const newMilestone = milestoneCount + 1;
+                setMilestoneCount(newMilestone);
+
+                playSoundEffect('celebration');
+                setShowCelebration(true);
+
+                 // Se completou 3 ciclos de 5 (15 pontos), oferece a troca
+                 if (newMilestone % 3 === 0) {
+                     speak(`Que incrível! Você acertou muitos! Quer continuar ou escolher outro jogo?`);
+                 } else {
+                     speak(`Uau! Você acertou ${newScore} bichinhos!`);
+                 }
+            } else {
+                nextAnimal();
+            }
+        }, 500); // Delay natural
+      };
+
+      window.speechSynthesis.speak(utterance);
 
     } else {
       setFeedback('wrong');
@@ -201,6 +222,9 @@ const HabitatGame: React.FC<HabitatGameProps> = ({ onBack }) => {
     setShowCelebration(false);
     nextAnimal();
   };
+
+  // Verifica se é o "Grande Marco" (Múltiplo de 3 ciclos de 5)
+  const isBigMilestone = milestoneCount > 0 && milestoneCount % 3 === 0;
 
   return (
     <div className="min-h-screen bg-lime-50 p-4 pb-20 select-none flex flex-col items-center">
@@ -264,20 +288,46 @@ const HabitatGame: React.FC<HabitatGameProps> = ({ onBack }) => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm">
            <div className="text-center animate-bounce-in bg-white p-8 rounded-3xl border-4 border-lime-400 shadow-2xl relative max-w-sm mx-4">
               <div className="text-8xl mb-4 animate-spin-slow">🌳</div>
-              <h2 className="text-4xl font-black text-lime-600 drop-shadow-sm mb-2">MUITO BEM!</h2>
-              <p className="text-xl text-gray-600 font-bold">Você ajudou {score} animais!</p>
+              <h2 className="text-4xl font-black text-lime-600 drop-shadow-sm mb-2">
+                 {isBigMilestone ? "QUE JORNADA!" : "MUITO BEM!"}
+              </h2>
+              <p className="text-xl text-gray-600 font-bold">
+                 {isBigMilestone 
+                    ? `Você já sabe onde ${score} bichinhos moram!`
+                    : `Você ajudou ${score} animais!`
+                 }
+              </p>
               
               <div className="flex justify-center gap-2 mt-6">
                  {['🦁','🐙','🦋','🐮'].map((emoji, i) => (
                     <span key={i} className="text-4xl animate-bounce" style={{animationDelay: `${i*0.1}s`}}>{emoji}</span>
                  ))}
               </div>
-              <button 
-                 onClick={handleContinue}
-                 className="mt-6 bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-xl"
-              >
-                 Continuar Brincando 🚀
-              </button>
+
+              {/* Botões Condicionais */}
+              {isBigMilestone ? (
+                  <div className="flex flex-col gap-3 mt-6 w-full">
+                      <button 
+                         onClick={handleContinue}
+                         className="bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-lg"
+                      >
+                         Continuar na Floresta 🌳
+                      </button>
+                      <button 
+                         onClick={onBack}
+                         className="bg-blue-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-blue-600 active:translate-y-1 w-full text-lg"
+                      >
+                         Escolher Outro Jogo 🎮
+                      </button>
+                  </div>
+              ) : (
+                  <button 
+                     onClick={handleContinue}
+                     className="mt-6 bg-green-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-green-600 active:translate-y-1 w-full text-xl"
+                  >
+                     Continuar Brincando 🚀
+                  </button>
+              )}
            </div>
         </div>
       )}

@@ -142,8 +142,8 @@ const MemoryGame: React.FC<MemoryGameProps> = ({ onBack }) => {
   };
 
   const startNewGame = () => {
-    // Escolhe 6 pares aleatórios do grande banco de dados
-    const shuffledPairs = [...AVAILABLE_PAIRS].sort(() => 0.5 - Math.random()).slice(0, 6);
+    // ALTERAÇÃO: Agora escolhe 8 pares (16 cartas) em vez de 6
+    const shuffledPairs = [...AVAILABLE_PAIRS].sort(() => 0.5 - Math.random()).slice(0, 8);
     
     // Duplica e embaralha
     const gameCards: Card[] = [...shuffledPairs, ...shuffledPairs]
@@ -244,16 +244,17 @@ const MemoryGame: React.FC<MemoryGameProps> = ({ onBack }) => {
           Jogo da Memória 🧠
         </h2>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 max-w-md mx-auto">
+        {/* ALTERAÇÃO: Grid fixo de 4 colunas para acomodar 16 cartas (4x4) */}
+        <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-md mx-auto">
           {cards.map((card) => (
             <button
               key={card.id}
               onClick={() => handleCardClick(card.id)}
               className={`
-                aspect-square rounded-2xl flex items-center justify-center text-5xl transition-all duration-500 transform
+                aspect-square rounded-2xl flex items-center justify-center text-4xl sm:text-5xl transition-all duration-500 transform
                 ${card.isFlipped || card.isMatched 
                   ? 'bg-white rotate-y-180 shadow-inner border-4 border-teal-200' 
-                  : 'bg-teal-500 shadow-[0_6px_0_rgb(13,148,136)] hover:bg-teal-400 active:translate-y-1 active:shadow-none'
+                  : 'bg-teal-500 shadow-[0_4px_0_rgb(13,148,136)] hover:bg-teal-400 active:translate-y-1 active:shadow-none'
                 }
                 ${card.isMatched ? 'opacity-50 scale-95 ring-4 ring-green-400' : ''}
               `}
@@ -264,7 +265,7 @@ const MemoryGame: React.FC<MemoryGameProps> = ({ onBack }) => {
               </span>
               {/* Verso da carta (ícone de interrogação) quando não virada */}
               {!(card.isFlipped || card.isMatched) && (
-                 <span className="text-white opacity-50 text-3xl">❓</span>
+                 <span className="text-white opacity-50 text-2xl sm:text-3xl">❓</span>
               )}
             </button>
           ))}
