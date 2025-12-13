@@ -1,0 +1,7 @@
+{
+  "name": "AprendiBrincando",
+  "description": "Um aplicativo educativo e divertido para crianças aprenderem o alfabeto e os números com ajuda de mágica IA.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
